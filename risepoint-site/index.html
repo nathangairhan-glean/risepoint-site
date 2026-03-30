@@ -1,0 +1,1097 @@
+<![CDATA[<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How Risepoint uses Glean to change the way student success reps prepare, engage, and follow up.</title>
+  <style>
+    :root {
+      --bg: #f5f5f7;
+      --surface: rgba(255,255,255,0.78);
+      --surface-strong: rgba(255,255,255,0.92);
+      --text: #1d1d1f;
+      --muted: #6e6e73;
+      --line: rgba(0,0,0,0.08);
+      --blue: #0071e3;
+      --blue-soft: rgba(0,113,227,0.08);
+      --green: #21875f;
+      --green-soft: rgba(33,135,95,0.10);
+      --red: #c44747;
+      --red-soft: rgba(196,71,71,0.10);
+      --gold: #b87400;
+      --purple: #6b5cff;
+      --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 18px 44px rgba(0,0,0,0.07);
+      --radius-xl: 32px;
+      --radius-lg: 24px;
+      --radius-md: 18px;
+      --radius-sm: 14px;
+      --max: 1180px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at top left, rgba(0,113,227,0.07), transparent 28%),
+        radial-gradient(circle at top right, rgba(33,135,95,0.05), transparent 26%),
+        var(--bg);
+      line-height: 1.5;
+    }
+
+    .page {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 28px 22px 64px;
+    }
+
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.7);
+      box-shadow: var(--shadow);
+    }
+
+    .fade {
+      opacity: 0;
+      transform: translateY(14px);
+      animation: fadeUp 0.55s ease forwards;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.74);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 12px;
+    }
+
+    h1 {
+      margin: 16px 0 12px;
+      font-size: clamp(34px, 4.8vw, 58px);
+      line-height: 1.02;
+      letter-spacing: -0.035em;
+      max-width: 1000px;
+    }
+
+    .subhead {
+      margin: 0;
+      max-width: 760px;
+      color: var(--muted);
+      font-size: 17px;
+    }
+
+    .hero {
+      padding: 20px 0 6px;
+    }
+
+    .hero-grid {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .hero-card,
+    .systems-card,
+    .impact,
+    .disclaimer {
+      border-radius: var(--radius-xl);
+      padding: 28px;
+    }
+
+    .hero-title,
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 24px;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-copy,
+    .section-copy,
+    .disclaimer p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .hero-points {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .hero-point {
+      padding: 16px;
+      background: rgba(255,255,255,0.72);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+    }
+
+    .hero-point strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    .hero-point span {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .hero-visual {
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--radius-xl);
+      padding: 28px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(0,113,227,0.10), transparent 26%),
+        radial-gradient(circle at 90% 10%, rgba(33,135,95,0.10), transparent 26%),
+        rgba(255,255,255,0.82);
+      border: 1px solid rgba(255,255,255,0.75);
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(20px);
+    }
+
+    .hero-visual::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -90px auto;
+      width: 240px;
+      height: 240px;
+      background: radial-gradient(circle, rgba(0,113,227,0.08), transparent 65%);
+      pointer-events: none;
+    }
+
+    .mini-kicker {
+      display: inline-block;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.7);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 11px;
+      margin-bottom: 16px;
+    }
+
+    .time-compare {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .time-card {
+      padding: 18px;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.82);
+    }
+
+    .time-card.before {
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(196,71,71,0.05));
+    }
+
+    .time-card.after {
+      background: linear-gradient(180deg, rgba(255,255,255,0.96), rgba(0,113,227,0.05));
+    }
+
+    .time-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 11px;
+      margin-bottom: 8px;
+    }
+
+    .time-value {
+      font-size: 42px;
+      line-height: 1;
+      letter-spacing: -0.05em;
+      margin-bottom: 6px;
+    }
+
+    .time-note {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .arrow {
+      font-size: 30px;
+      color: var(--blue);
+      transform: translateY(-2px);
+    }
+
+    .callout-bars {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .callout-bar {
+      display: grid;
+      grid-template-columns: 180px 1fr 120px;
+      gap: 14px;
+      align-items: center;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.76);
+      border: 1px solid var(--line);
+      transition: transform 0.18s ease, background-color 0.2s ease;
+    }
+
+    .callout-bar:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,0.94);
+    }
+
+    .bar-label {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.07);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), #49a3ff);
+    }
+
+    .bar-value {
+      text-align: right;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .systems-card {
+      margin-top: 18px;
+    }
+
+    .systems-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .systems-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 12px;
+    }
+
+    .system {
+      padding: 16px 12px;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.72);
+      text-align: center;
+      transition: transform 0.18s ease, background-color 0.2s ease;
+    }
+
+    .system:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,0.95);
+    }
+
+    .system-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      margin: 0 auto 10px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .sf { background: linear-gradient(135deg, #00a1e0, #0070d2); }
+    .db { background: linear-gradient(135deg, #ff4f3d, #d12b1f); }
+    .tm { background: linear-gradient(135deg, #6b5cff, #5140d9); }
+    .od { background: linear-gradient(135deg, #2d7dff, #1558d6); }
+    .ol { background: linear-gradient(135deg, #0078d4, #005fa7); }
+    .cf { background: linear-gradient(135deg, #1f75fe, #1156c5); }
+
+    .system-name {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .system-role {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .section {
+      margin-top: 36px;
+    }
+
+    .section-head {
+      margin-bottom: 18px;
+    }
+
+    .workflow {
+      display: grid;
+      gap: 18px;
+    }
+
+    .stage-row {
+      display: grid;
+      grid-template-columns: 170px 1fr 1fr;
+      gap: 18px;
+      align-items: stretch;
+    }
+
+    .stage-label {
+      border-radius: var(--radius-lg);
+      padding: 22px 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.7);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 278px;
+    }
+
+    .stage-number {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: var(--text);
+      color: #fff;
+      font-size: 14px;
+      margin-bottom: 14px;
+    }
+
+    .stage-name {
+      font-size: 25px;
+      line-height: 1.03;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .stage-summary {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    .stage-total {
+      display: grid;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      width: fit-content;
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.82);
+    }
+
+    .chip.before {
+      color: var(--red);
+      background: var(--red-soft);
+      border-color: rgba(196,71,71,0.12);
+    }
+
+    .chip.after {
+      color: var(--green);
+      background: var(--green-soft);
+      border-color: rgba(33,135,95,0.12);
+    }
+
+    .compare-card {
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      border: 1px solid var(--line);
+      background: var(--surface-strong);
+      box-shadow: var(--shadow);
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+    }
+
+    .compare-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06), 0 20px 38px rgba(0,0,0,0.08);
+    }
+
+    .compare-card.before {
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(196,71,71,0.05));
+    }
+
+    .compare-card.after {
+      background: linear-gradient(180deg, rgba(255,255,255,0.98), rgba(0,113,227,0.05));
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: start;
+      margin-bottom: 10px;
+    }
+
+    .card-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .dot.red { background: var(--red); }
+    .dot.blue { background: var(--blue); }
+
+    .badge {
+      flex-shrink: 0;
+      padding: 8px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.84);
+    }
+
+    .compare-card.before .badge {
+      color: var(--red);
+      background: var(--red-soft);
+      border-color: rgba(196,71,71,0.12);
+    }
+
+    .compare-card.after .badge {
+      color: var(--green);
+      background: var(--green-soft);
+      border-color: rgba(33,135,95,0.12);
+    }
+
+    .card-title {
+      margin: 0 0 8px;
+      font-size: 22px;
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+    }
+
+    .card-copy {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    .tag {
+      display: inline-block;
+      margin-bottom: 10px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .compare-card.before .tag {
+      color: var(--red);
+      background: var(--red-soft);
+    }
+
+    .compare-card.after .tag {
+      color: var(--green);
+      background: var(--green-soft);
+    }
+
+    ul {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    li {
+      margin: 0 0 10px;
+      color: var(--text);
+    }
+
+    li span {
+      color: var(--muted);
+    }
+
+    .impact {
+      margin-top: 44px;
+    }
+
+    .impact-bars {
+      margin-top: 18px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .impact-row {
+      display: grid;
+      grid-template-columns: 240px 1fr 180px;
+      gap: 16px;
+      align-items: center;
+      padding: 16px 18px;
+      border-radius: 20px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.76);
+      transition: transform 0.18s ease, background-color 0.2s ease;
+    }
+
+    .impact-row:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,0.95);
+    }
+
+    .impact-name {
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .impact-track {
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(0,0,0,0.07);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .impact-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--blue), #4db2ff);
+    }
+
+    .impact-value {
+      text-align: right;
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .roi-grid {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .roi-card {
+      padding: 20px;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.82);
+      transition: transform 0.18s ease, background-color 0.2s ease;
+    }
+
+    .roi-card:hover {
+      transform: translateY(-2px);
+      background: rgba(255,255,255,0.96);
+    }
+
+    .roi-chip {
+      display: inline-block;
+      margin-bottom: 12px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid rgba(0,113,227,0.12);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .roi-card strong {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 17px;
+      letter-spacing: -0.01em;
+    }
+
+    .roi-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .disclaimer {
+      margin-top: 16px;
+      background: rgba(0,113,227,0.05);
+      border: 1px solid rgba(0,113,227,0.12);
+    }
+
+    .disclaimer strong {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 16px;
+    }
+
+    .footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @media (max-width: 1080px) {
+      .hero-grid,
+      .stage-row,
+      .roi-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .systems-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .impact-row,
+      .callout-bar {
+        grid-template-columns: 1fr;
+      }
+
+      .stage-label {
+        min-height: auto;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .page {
+        padding: 18px 14px 42px;
+      }
+
+      h1 { font-size: 36px; }
+      .subhead { font-size: 15px; }
+
+      .hero-points,
+      .systems-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .time-compare {
+        grid-template-columns: 1fr;
+      }
+
+      .arrow {
+        display: none;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .hero-points,
+      .systems-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .card-top {
+        flex-direction: column;
+        align-items: start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero fade" style="animation-delay:0.02s;">
+      <span class="eyebrow">Risepoint · Student Success · Executive View</span>
+      <h1>How Risepoint uses Glean to change the way student success reps prepare, engage, and follow up.</h1>
+      <p class="subhead">A cleaner operating model for student success: less searching, faster guidance during live conversations, and better follow-up and Salesforce capture after every interaction.</p>
+
+      <div class="hero-grid">
+        <div class="hero-card glass">
+          <h2 class="hero-title">The operational problem</h2>
+          <p class="hero-copy">Today, one student interaction can span multiple disconnected systems before, during, and after the call. That slows reps down, creates variability, and leaves too much of the knowledge burden on individual people.</p>
+
+          <div class="hero-points">
+            <div class="hero-point">
+              <strong>Before the call</strong>
+              <span>Reps gather context across records, docs, and prior communication.</span>
+            </div>
+            <div class="hero-point">
+              <strong>During the call</strong>
+              <span>They search for answers while trying to keep the conversation moving.</span>
+            </div>
+            <div class="hero-point">
+              <strong>After the call</strong>
+              <span>They manually draft follow-up and update Salesforce.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-visual fade" style="animation-delay:0.08s;">
+          <div class="mini-kicker">Illustrative future-state shift</div>
+
+          <div class="time-compare">
+            <div class="time-card before">
+              <div class="time-label">Before Glean</div>
+              <div class="time-value">31–40</div>
+              <div class="time-note">minutes per interaction</div>
+            </div>
+
+            <div class="arrow">→</div>
+
+            <div class="time-card after">
+              <div class="time-label">With Glean</div>
+              <div class="time-value">13–19</div>
+              <div class="time-note">minutes per interaction</div>
+            </div>
+          </div>
+
+          <div class="callout-bars">
+            <div class="callout-bar">
+              <div class="bar-label">Time reclaimed</div>
+              <div class="bar-track"><div class="bar-fill" style="width:55%;"></div></div>
+              <div class="bar-value">12–18 min saved</div>
+            </div>
+            <div class="callout-bar">
+              <div class="bar-label">Rep capacity</div>
+              <div class="bar-track"><div class="bar-fill" style="width:48%;"></div></div>
+              <div class="bar-value">+2 to 4 more/day</div>
+            </div>
+            <div class="callout-bar">
+              <div class="bar-label">Post-call admin</div>
+              <div class="bar-track"><div class="bar-fill" style="width:45%;"></div></div>
+              <div class="bar-value">30–50% lower</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="systems-card glass fade" style="animation-delay:0.12s;">
+        <div class="systems-head">
+          <div>
+            <h2 class="section-title">Systems in the current workflow</h2>
+            <p class="section-copy">The student success motion may currently span Salesforce, Databricks, Teams, OneDrive, Outlook, and Confluence. Glean helps unify access to what the rep needs across that environment.</p>
+          </div>
+        </div>
+
+        <div class="systems-grid">
+          <div class="system">
+            <div class="system-logo sf">SF</div>
+            <div class="system-name">Salesforce</div>
+            <div class="system-role">Student record and activity capture</div>
+          </div>
+          <div class="system">
+            <div class="system-logo db">DB</div>
+            <div class="system-name">Databricks</div>
+            <div class="system-role">Structured program and data context</div>
+          </div>
+          <div class="system">
+            <div class="system-logo tm">T</div>
+            <div class="system-name">Teams</div>
+            <div class="system-role">Internal collaboration and escalation</div>
+          </div>
+          <div class="system">
+            <div class="system-logo od">OD</div>
+            <div class="system-name">OneDrive</div>
+            <div class="system-role">Shared files and program docs</div>
+          </div>
+          <div class="system">
+            <div class="system-logo ol">O</div>
+            <div class="system-name">Outlook</div>
+            <div class="system-role">Student communication and follow-up</div>
+          </div>
+          <div class="system">
+            <div class="system-logo cf">C</div>
+            <div class="system-name">Confluence</div>
+            <div class="system-role">Policy and process knowledge</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section fade" style="animation-delay:0.16s;">
+      <div class="section-head">
+        <h2 class="section-title">Before vs. after by workflow stage</h2>
+        <p class="section-copy">Each stage shows the current-state pain, the future-state experience with Glean, and an illustrative time estimate to make the impact concrete.</p>
+      </div>
+
+      <div class="workflow">
+        <div class="stage-row fade" style="animation-delay:0.18s;">
+          <div class="stage-label glass">
+            <div>
+              <div class="stage-number">1</div>
+              <div class="stage-name">Prepare</div>
+              <div class="stage-summary">Get ready before the student conversation begins.</div>
+            </div>
+            <div class="stage-total">
+              <div class="chip before">Before: 5–7 min</div>
+              <div class="chip after">After: 1–2 min</div>
+            </div>
+          </div>
+
+          <div class="compare-card before">
+            <div class="card-top">
+              <div class="card-kicker"><span class="dot red"></span> Before Glean</div>
+              <div class="badge">5–7 min</div>
+            </div>
+            <h3 class="card-title">Prep depends on hunting and memory</h3>
+            <p class="card-copy">The rep opens Salesforce, then separately searches for program details, partner rules, funding information, and recent history.</p>
+            <span class="tag">Pain today</span>
+            <ul>
+              <li>Context lives across too many places.</li>
+              <li>Prep quality varies rep to rep.</li>
+              <li><span>New reps rely heavily on tribal knowledge and shadowing.</span></li>
+            </ul>
+          </div>
+
+          <div class="compare-card after">
+            <div class="card-top">
+              <div class="card-kicker"><span class="dot blue"></span> With Glean</div>
+              <div class="badge">1–2 min</div>
+            </div>
+            <h3 class="card-title">A pre-call brief appears in workflow</h3>
+            <p class="card-copy">The rep opens the record and immediately sees relevant context, program options, history, and source links in one place.</p>
+            <span class="tag">Benefit</span>
+            <ul>
+              <li>Less tab switching before the call.</li>
+              <li>More consistent readiness across the team.</li>
+              <li><span>New reps can start strong without memorizing everything first.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="stage-row fade" style="animation-delay:0.22s;">
+          <div class="stage-label glass">
+            <div>
+              <div class="stage-number">2</div>
+              <div class="stage-name">Engage</div>
+              <div class="stage-summary">Answer questions while the student is live on the phone.</div>
+            </div>
+            <div class="stage-total">
+              <div class="chip before">Before: 18–22 min</div>
+              <div class="chip after">After: 10–13 min</div>
+            </div>
+          </div>
+
+          <div class="compare-card before">
+            <div class="card-top">
+              <div class="card-kicker"><span class="dot red"></span> Before Glean</div>
+              <div class="badge">18–22 min</div>
+            </div>
+            <h3 class="card-title">The rep searches while the student waits</h3>
+            <p class="card-copy">Questions about majors, schools, eligibility, cost, funding, or next steps force the rep to jump between documents, tools, and browser tabs.</p>
+            <span class="tag">Pain today</span>
+            <ul>
+              <li>Longer handle times and slower answers.</li>
+              <li>Inconsistent responses when information changes often.</li>
+              <li><span>Too much depends on personal memory in the moment.</span></li>
+            </ul>
+          </div>
+
+          <div class="compare-card after">
+            <div class="card-top">
+              <div class="card-kicker"><span class="dot blue"></span> With Glean</div>
+              <div class="badge">10–13 min</div>
+            </div>
+            <h3 class="card-title">The rep gets grounded answers in real time</h3>
+            <p class="card-copy">Glean helps the rep access trusted answers quickly across structured and unstructured sources so they can stay focused on the student conversation.</p>
+            <span class="tag">Benefit</span>
+            <ul>
+              <li>Faster, clearer answers during the call.</li>
+              <li>Better consistency across reps and teams.</li>
+              <li><span>More of the conversation is spent advising, not searching.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="stage-row fade" style="animation-delay:0.26s;">
+          <div class="stage-label glass">
+            <div>
+              <div class="stage-number">3</div>
+              <div class="stage-name">Follow up</div>
+              <div class="stage-summary">Turn the conversation into the next action for the student.</div>
+            </div>
+            <div class="stage-total">
+              <div class="chip before">Before: 4–6 min</div>
+              <div class="chip after">After: 1–2 min</div>
+            </div>
+          </div>
+
+          <div class="compare-card before">
+            <div class="card-top">
+              <div class="card-kicker"><span class="dot red"></span> Before Glean</div>
+              <div class="badge">4–6 min</div>
+            </div>
+            <h3 class="card-title">The rep manually assembles the next step</h3>
+            <p class="card-copy">After the call, the rep must remember what was discussed, summarize it, and draft a follow-up message or action plan.</p>
+            <span class="tag">Pain today</span>
+            <ul>
+              <li>Post-call admin eats into rep capacity.</li>
+              <li>Important details can be lost or delayed.</li>
+              <li><span>Follow-up quality varies based on note quality and speed.</span></li>
+            </ul>
+          </div>
+
+          <div class="compare-card after">
+            <div class="card-top">
+              <div class="card-kicker"><span class="dot blue"></span> With Glean</div>
+              <div class="badge">1–2 min</div>
+            </div>
+            <h3 class="card-title">Follow-up is drafted for review</h3>
+            <p class="card-copy">Glean proposes the summary, next-best action, and a student-facing follow-up message based on what happened during the conversation.</p>
+            <span class="tag">Benefit</span>
+            <ul>
+              <li>Faster turnaround after every conversation.</li>
+              <li>More consistent follow-up quality.</li>
+              <li><span>Reps spend less time writing and more time helping the next student.</span></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="stage-row fade" style="animation-delay:0.30s;">
+          <div class="stage-label glass">
+            <div>
+              <div class="stage-number">4</div>
+              <div class="stage-name">Capture</div>
+              <div class="stage-summary">Update Salesforce so the organization retains the value of the conversation.</div>
+            </div>
+            <div class="stage-total">
+              <div class="chip before">Before: 4–5 min</div>
+              <div class="chip after">After: 1–2 min</div>
+            </div>
+          </div>
+
+          <div class="compare-card before">
+            <div class="card-top">
+              <div class="card-kicker"><span class="dot red"></span> Before Glean</div>
+              <div class="badge">4–5 min</div>
+            </div>
+            <h3 class="card-title">CRM updates are manual and uneven</h3>
+            <p class="card-copy">The rep decides what matters, writes notes, fills fields, and tries to log the conversation accurately after the fact.</p>
+            <span class="tag">Pain today</span>
+            <ul>
+              <li>Salesforce hygiene can be inconsistent.</li>
+              <li>Context may live only in rep notes.</li>
+              <li><span>Leaders get incomplete visibility into what students asked and what happened next.</span></li>
+            </ul>
+          </div>
+
+          <div class="compare-card after">
+            <div class="card-top">
+              <div class="card-kicker"><span class="dot blue"></span> With Glean</div>
+              <div class="badge">1–2 min</div>
+            </div>
+            <h3 class="card-title">Salesforce write-back becomes cleaner and faster</h3>
+            <p class="card-copy">Glean proposes a structured summary of the conversation, discussed options, student constraints, and next step for the rep to confirm and save.</p>
+            <span class="tag">Benefit</span>
+            <ul>
+              <li>Better CRM hygiene and institutional memory.</li>
+              <li>Cleaner data for reporting and management.</li>
+              <li><span>Less manual admin per interaction.</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="impact glass fade" style="animation-delay:0.34s;">
+      <h2 class="section-title">What changes for Risepoint</h2>
+      <p class="section-copy">These executive callouts are designed to make the potential value easy to scan in seconds.</p>
+
+      <div class="impact-bars">
+        <div class="impact-row">
+          <div class="impact-name">Shorter handle time</div>
+          <div class="impact-track"><div class="impact-fill" style="width:58%;"></div></div>
+          <div class="impact-value">12–18 min saved</div>
+        </div>
+        <div class="impact-row">
+          <div class="impact-name">Higher rep throughput</div>
+          <div class="impact-track"><div class="impact-fill" style="width:46%;"></div></div>
+          <div class="impact-value">+2 to 4/day</div>
+        </div>
+        <div class="impact-row">
+          <div class="impact-name">Less manual post-call work</div>
+          <div class="impact-track"><div class="impact-fill" style="width:44%;"></div></div>
+          <div class="impact-value">30–50% lower</div>
+        </div>
+        <div class="impact-row">
+          <div class="impact-name">Faster onboarding</div>
+          <div class="impact-track"><div class="impact-fill" style="width:36%;"></div></div>
+          <div class="impact-value">25–40% faster</div>
+        </div>
+      </div>
+
+      <div class="roi-grid">
+        <div class="roi-card">
+          <div class="roi-chip">Efficiency</div>
+          <strong>Shorter handle time</strong>
+          <p>Reducing prep, search, follow-up, and CRM admin can cut total interaction time by roughly 40–50% in many common scenarios.</p>
+        </div>
+        <div class="roi-card">
+          <div class="roi-chip">Capacity</div>
+          <strong>Higher rep throughput</strong>
+          <p>Reclaiming 12–18 minutes per interaction can unlock materially more student conversations per rep each day.</p>
+        </div>
+        <div class="roi-card">
+          <div class="roi-chip">Quality</div>
+          <strong>Better consistency</strong>
+          <p>Standardized guidance, drafted follow-up, and structured write-back can improve answer quality and CRM hygiene.</p>
+        </div>
+        <div class="roi-card">
+          <div class="roi-chip">Ramp</div>
+          <strong>Faster onboarding</strong>
+          <p>New reps can become productive sooner because Glean carries more of the knowledge burden directly in workflow.</p>
+        </div>
+      </div>
+
+      <div class="disclaimer">
+        <strong>Illustrative value framing</strong>
+        <p>These estimates are directional and intended for executive discussion, not formal ROI commitments. The core point is simple: Glean shifts time away from searching and manual admin, and back toward advising students.</p>
+      </div>
+    </section>
+
+    <div class="footer">Illustrative future-state workflow for executive discussion</div>
+  </div>
+</body>
+</html>]]>
